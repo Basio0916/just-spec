@@ -156,7 +156,7 @@ Fix non-material gaps yourself before reporting; ask again only for a new materi
 Report:
 
 - the spec path, key material decisions, and assumptions resolved without asking;
-- a line telling the human that this spec is the only artifact the workflow asks them to review, and that the `👦` and `🤖` items deserve attention first; and
+- a line telling the human that this spec is the only artifact the workflow asks them to review before implementation, and that the `👦` and `🤖` items deserve attention first; and
 - the line that runs it, in a copyable block, with only the spec path filled in:
 
 ```text

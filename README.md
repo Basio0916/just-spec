@@ -8,7 +8,7 @@ Just Spec turns a change request into a spec a team can review, implements that 
 
 It does this with two commands. `/just-spec:spec` works out with you what must be true and writes it down as a behavioral contract. `/just-spec:impl` builds against that contract and records which test confirmed which acceptance criterion. The contract is the only thing in between.
 
-The name reads as *just the spec*: the spec is the only thing this workflow asks a human to review.
+The name reads as *just the spec*: the spec is the only thing this workflow asks a human to review before anything is built.
 
 ```text
 Request
@@ -246,7 +246,7 @@ Tests are detectors for a contract. They can show that an implementation is fait
 
 A missing contract produces no failing test, no error, and no review finding. It looks exactly like success. The only place it can be caught is the spec, while you are reading it.
 
-That is the bet this workflow makes, and it is why spec review is the one review Just Spec asks you for. Everything else is arranged so that you still have the attention left to do it.
+That is the bet this workflow makes, and it is why spec review is the one review Just Spec asks for before implementation. Everything else is arranged so that you still have the attention left to do it.
 
 The evidence has a blind spot of the same shape. Nothing checks whether the evidence table is honest: `/goal`'s evaluator judges a run from what the run wrote into the conversation, and the evidence file is written by the same run it describes. A `PASS` recorded for a check that was never executed reads exactly like one that was. That is why code review reads the test behind each row, not only the row.
 
