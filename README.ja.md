@@ -2,13 +2,22 @@
 
 [English](./README.md)
 
-**Persistent What. Ephemeral How.**
+**必要なのは、specだけ。**
 
-Just Spec は、変更の依頼をチームでレビューできる spec に変え、その spec を実装し、受け入れ基準ごとの根拠を残します。
+Just Spec は plan も task も持ちません。対話で spec を1つ確定させ、そのあとの実装もテストもレビューも、その spec から導きます。名前の Just は「〜だけ」で、Just Spec は「spec だけあればいい」と読みます。
 
-コマンドは2つです。`/just-spec:spec` は、何が成り立っていなければならないかを対話で決めて、振る舞いの契約として書き出します。`/just-spec:impl` は、その契約に照らして実装し、どのテストがどの受け入れ基準を確認したかを記録します。2つのあいだにあるのは契約だけです。
+コマンドは2つです。`/just-spec:spec` は、何が成り立っていなければならないかを対話で決め、何かを作る前にチームメンバーがレビューできる振る舞いの契約として書き出します。`/just-spec:impl` は、その契約に照らして実装し、どのテストがどの受け入れ基準を確認したかを記録します。誰も付いていない長い実行では、同じ spec がそのまま Claude Code の `/goal` の完了条件になります。
 
-名前は *just the spec*、「spec だけあればいい」と読みます。何かを作る前に人間がレビューする成果物は spec だけです。
+spec は、ひな形ではなく対話の規律から出てきます。
+
+- 人間に届く質問は、実装の正しさを変えうる決定と、あとから覆すのに大きなコストがかかる決定だけです。答えが決まっているように見えるからという理由では、質問は省かれません。
+- 覆すコストが高い分岐は、利点と欠点を添えた選択肢と推奨として届きます。回答は文章を書くことではなく、選ぶことになります。
+- どの項にも出所が示されます。元の要件に書いてあるもの、名前の分かる人が決めたもの（`👦`）、推論で書いたもの（`🤖`）です。対話にいなかったレビュアーでも、決定と推測を見分けられます。
+- 答える人が一人で決めるべきでない判断は、推測で埋めずに保留します。誰かが答えるまで、spec は止まったままです。
+- 覆すコストが高い選択は、捨てた案と選んだ理由とともに記録されます。コードが決して示さない部分です。
+- 実行時の規律は spec 自身に書き込まれます。受け入れ基準ごとの根拠の保存と、基準が充足不能と分かったときに完了ではなく質問を添えて停止すること。
+
+できあがった spec をレビューし、`/just-spec:impl` を実行すると、受け入れ基準ごとの根拠が残って終わります。
 
 ```text
 Request
@@ -29,28 +38,9 @@ Implementation + AC Evidence
 - **完了とは、計画を実行したことではなく、契約を満たしたこと。** 受け入れ基準が検出器であり、実行は基準ごとに根拠を報告します。部分的な充足は完了ではありません。
 - **spec には2人の読み手がいる。** 質問に答える人は決める役です。Just Spec が判断点を選択肢と推奨つきで運んでくるので、選ぶだけで済みます。対話にいなかったチームメンバーはレビューする役です。spec には、誰が何を決めたか、元の要件が何を求めていたか、何がまだ決まっていないかが書かれているので、欠けているものを探せます。
 
-## 何を残すのか
-
-Just Spec が残すのは、実装が正しいかどうかを判断するために必要な契約だけです。
-
-```text
-Goal
-Requirements
-Acceptance Criteria
-Material Decisions
-Constraints
-Out of Scope
-```
-
-設計書も、実装計画も、タスク分解も、テスト計画も作りません。これはそれ自体が目的なのではなく、レビューをどこに置くかから導かれる結果です。成果物が1つ増えるたびに、注意力を向けるべき場所が1つ増えます。
-
-どう実装するかは、実装の時点でモデルがコードベースを見て判断します。
-
-spec を実装すると、ファイルがもう1つ書かれます。受け入れ基準ごとの Evidence 表である `.just-spec/evidence/<slug>.md` です。これは実行の記録であって、計画や設計ではありません。同じ spec をもう一度実行すると上書きされます。
-
 ## 2つのコマンド
 
-Just Spec には2つのスキルしかありません。
+Just Spec が公開するスキルは2つです。
 
 ### `/just-spec:spec`
 
@@ -78,6 +68,30 @@ Just Spec には2つのスキルしかありません。
 もっともらしいデフォルトがあることも、質問を省く理由にはなりません。一覧の並び順、日付を業務上の現在日から取るのか実時刻から取るのか、同値のときの優先順位、丸めの扱い。どれも答えが決まっているように見えて、人が見るものを変えます。実行は質問をしないので、推定したデフォルトは spec をレビューした人の目に入りません。
 
 質問は一度に1つずつ、推奨つきの選択形式で提示されます。妥当な案が複数あるときは、各案の利点・欠点と推奨理由も添えられるので、回答は文章を書くことではなく選ぶことになります。
+
+```text
+貸出を止める条件が2つあります。延滞中の貸出があることと、1人が同時に借りられる
+冊数の上限に達していることです。両方に当てはまる利用者には、どちらを理由として
+返しますか。
+
+  A. 既存の判定順の末尾に冊数上限の判定を足す
+     + いま返しているメッセージは変わらない。差分は分岐1つ。
+     − 両方に当てはまる利用者は、まず「あと1冊返してください」と言われ、
+       返した後で延滞を告げられる。
+  B. 延滞を先に判定する
+     + 最初のメッセージが、どのみち解消の必要な条件を名指しする。
+     − 判定順が変わるため、上限にだけ当てはまる利用者がいま見ている
+       メッセージを確認し直す必要がある。
+
+推奨は B。冊数上限は他の本を返せば解消できますが、延滞は延滞している本を返す
+まで解消できません。A では最初の案内が解消につながらず、利用者は2度目の拒否に
+戻ってきます。
+
+❯ 1. 延滞を先に判定（推奨）
+     延滞を理由として返し、延滞がないときだけ冊数上限を判定する
+  2. 末尾に冊数上限を追加
+     いまの判定順を保ち、冊数上限の判定を最後に足す
+```
 
 回答を得るたびに、あらかじめ用意した質問票をなぞるのではなく、残っている曖昧さを評価し直します。質問数に固定の上限はありません。
 
@@ -159,7 +173,10 @@ Behavioral Contract
 ```text
 | AC | Result | Test | Command | Observed |
 |---|---|---|---|---|
-| AC1 | PASS | account_deletion_test › owner confirms deletion | npm test -- account_deletion | 1 passed |
+| AC1 | PASS | loan.test.ts › 両方が該当するとき延滞を理由として返す | npm test -- loan | passed |
+| AC2 | PASS | loan.test.ts › 延滞がないときだけ冊数上限を判定する | npm test -- loan | passed |
+| AC3 | PASS | loan.test.ts（ファイル全体） | npm test -- loan | 41 passed, 0 failed |
+| AC4 | PASS | ブラウザで確認 | npm run dev | 延滞と上限の両方に当てはまる利用者に「延滞している本を返してください」と表示 |
 ```
 
 各行には、その受け入れ基準を確認したテスト、実行したコマンド、出力された内容が入ります。
@@ -169,12 +186,52 @@ Behavioral Contract
 張り付いていたくない実行には、同じ spec を Claude Code の `/goal` に渡します。各ターンのあとに評価器が条件を判定し、成立するまでセッションが続きます。spec の Completion 節が同じ規則をその実行にも運ぶので、Evidence ファイルも同じように残ります。
 
 ```text
-/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop.
+/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop. Stop after 10 turns even if not done: do not declare completion; report which ACs are PASS, which are not and why, and a summary of what you did, then stop.
 ```
+
+条件文が実行を10ターンで打ち切るのは、期待値ではなく暴走の防止線です。spec が完結していれば通常はずっと少ないターンで完了するので、上限に達したときは spec の欠陥を疑い、報告された未達の AC から原因を確認して下さい。
 
 #### `/just-spec:build` はどこへ行き、なぜ `impl` があるのか
 
 バージョン 0.7.0 では、以前の build コマンドを削除し、実行を `/goal` だけに任せました。`/just-spec:impl` は別の理由でコマンドを戻しています。spec を1つのまとまった成果に切ると、ほとんどは人が付いた1回の実行で実装が終わり、ループは過剰だからです。ループが要る実行には、引き続き `/goal` を使います。
+
+## インストール
+
+Claude Code でマーケットプレイスを追加します。
+
+```text
+/plugin marketplace add Basio0916/just-spec
+```
+
+Just Spec をインストールします。
+
+```text
+/plugin install just-spec@just-spec
+```
+
+必要に応じてプラグインを再読み込みします。
+
+```text
+/reload-plugins
+```
+
+## 使い方
+
+まず仕様を作ります。
+
+```text
+/just-spec:spec 14日間の復元期間つきでアカウント削除を追加したい
+```
+
+正しさを左右する曖昧さがあれば、振る舞いを一意に定めるために必要な質問だけを確認します。
+
+spec をレビューします。仕様が整うと、それを実装する行が提示されます。
+
+```text
+/just-spec:impl .just-spec/specs/account-deletion.md
+```
+
+実行が終わると、変更の要約と、受け入れ基準ごとの根拠が報告され、`.just-spec/evidence/account-deletion.md` に保存されます。
 
 ## チームで使う
 
@@ -194,9 +251,30 @@ Behavioral Contract
 
 レビュアー向けの詳しい読み方は [docs/REVIEW.md](./docs/REVIEW.md) にあります。
 
+## 何を残すのか
+
+Just Spec が残すのは、実装が正しいかどうかを判断するために必要な契約だけです。
+
+```text
+Goal
+Requirements
+Acceptance Criteria
+Material Decisions
+Constraints
+Out of Scope
+```
+
+設計書も、実装計画も、タスク分解も、テスト計画も作りません。これはそれ自体が目的なのではなく、レビューをどこに置くかから導かれる結果です。成果物が1つ増えるたびに、注意力を向けるべき場所が1つ増えます。
+
+どう実装するかは、実装の時点でモデルがコードベースを見て判断します。
+
+spec を実装すると、ファイルがもう1つ書かれます。受け入れ基準ごとの Evidence 表である `.just-spec/evidence/<slug>.md` です。これは実行の記録であって、計画や設計ではありません。同じ spec をもう一度実行すると上書きされます。
+
 ## 設計思想
 
 ### 「何が正しいか」は残し、「どう作るか」は残さない
+
+**Persistent What. Ephemeral How.**
 
 永続化するのは、**何が成り立っていなければならないか**です。
 
@@ -266,44 +344,6 @@ Just Spec は権限モードではなく、両者の違いは能力の差では�
 
 大規模な移行、複雑な並列実行、あるいは調整そのものが難所になる変更では、詳細な計画は今も有効です。
 
-## インストール
-
-Claude Code でマーケットプレイスを追加します。
-
-```text
-/plugin marketplace add Basio0916/just-spec
-```
-
-Just Spec をインストールします。
-
-```text
-/plugin install just-spec@just-spec
-```
-
-必要に応じてプラグインを再読み込みします。
-
-```text
-/reload-plugins
-```
-
-## 使い方
-
-まず仕様を作ります。
-
-```text
-/just-spec:spec 14日間の復元期間つきでアカウント削除を追加したい
-```
-
-正しさを左右する曖昧さがあれば、振る舞いを一意に定めるために必要な質問だけを確認します。
-
-spec をレビューします。仕様が整うと、それを実装する行が提示されます。
-
-```text
-/just-spec:impl .just-spec/specs/account-deletion.md
-```
-
-実行が終わると、変更の要約と、受け入れ基準ごとの根拠が報告され、`.just-spec/evidence/account-deletion.md` に保存されます。
-
 ## 向いていない場面
 
 Just Spec は、あらゆる開発に最適なワークフローを目指しているわけではありません。適用するかどうかを判断するのは人間であって、ツールが要求を拒むことはありません。次のような作業では、より厳密な計画とレビューのほうが適しています。
@@ -318,7 +358,7 @@ Just Spec は、あらゆる開発に最適なワークフローを目指して�
 
 Just Spec は、こうしたワークフローが不要だと主張するものではありません。もっと狭い問いを検証しています。
 
-> **人間のレビューを1つの契約に集中させたとき、日常的な開発ではそれで足りるのか。**
+> **対話で確定させた一つの契約は、実装し、検証し、レビューするための拠り所として十分か。**
 
 ## 現状
 

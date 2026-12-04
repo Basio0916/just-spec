@@ -2,13 +2,22 @@
 
 [日本語版はこちら / Japanese](./README.ja.md)
 
-**Persistent What. Ephemeral How.**
+**Just the spec — that's all your agent needs.**
 
-Just Spec turns a change request into a spec a team can review, implements that spec, and leaves evidence for every acceptance criterion.
+Just Spec has no plan and no task list. It settles a single spec with you in conversation, and everything after that — the implementation, its tests, the review — follows from that spec. That is how the name reads: *just the spec*.
 
-It does this with two commands. `/just-spec:spec` works out with you what must be true and writes it down as a behavioral contract. `/just-spec:impl` builds against that contract and records which test confirmed which acceptance criterion. The contract is the only thing in between.
+It does this with two commands. `/just-spec:spec` works out with you what must be true and writes it down as a behavioral contract a teammate can review before anything is built. `/just-spec:impl` builds against that contract and records which test confirmed which acceptance criterion. For a long run nobody watches, the same spec is a completion condition for Claude Code's `/goal`.
 
-The name reads as *just the spec*: the spec is the only thing this workflow asks a human to review before anything is built.
+The spec comes out of a disciplined conversation rather than a template:
+
+- The only questions that reach you are decisions that can change whether the implementation is correct, and decisions that would be expensive to overturn later. A question is not skipped just because the answer looks settled.
+- Expensive branches arrive as options with a recommendation, each with its upside and downside, so answering is a choice rather than an essay.
+- Every item shows where it came from: stated in the request, decided by a named person (`👦`), or inferred (`🤖`). A reviewer who was not in the conversation can tell a decision from a guess.
+- A decision the person answering should not make alone is put on hold instead of guessed at. The spec is blocked until someone answers it.
+- A hard-to-reverse choice is recorded together with the option that was rejected and the reason for choosing against it — the part code never shows.
+- The rules of the run are written into the spec itself: evidence saved per acceptance criterion, and a stop with a question instead of a completion when a criterion turns out to be unsatisfiable.
+
+Review the finished spec, run `/just-spec:impl`, and the run ends with evidence for every acceptance criterion.
 
 ```text
 Request
@@ -29,28 +38,9 @@ What follows from that:
 - **Done means the contract is satisfied, not that a plan was executed.** The acceptance criteria are the detectors; the run reports evidence for each one, and partial satisfaction is not completion.
 - **The spec has two readers.** The person who answers decides: Just Spec brings each material decision with options and a recommendation, and they choose. A teammate who was not in the conversation reviews: the spec shows who decided what, what the request asked for, and what is still open, so they can look for what is missing.
 
-## What Just Spec Persists
+## The Commands
 
-Just Spec keeps only the contract needed to decide whether the implementation is correct:
-
-```text
-Goal
-Requirements
-Acceptance Criteria
-Material Decisions
-Constraints
-Out of Scope
-```
-
-There is no design document, implementation plan, task breakdown, or test plan. That is a consequence of where review happens rather than a goal in itself: every additional artifact is another place your attention has to go.
-
-The model decides how to implement the change from the current codebase when it builds.
-
-One more file is written when a spec is implemented: `.just-spec/evidence/<slug>.md`, the per-AC evidence table. It is a record of a run, not a plan or a design, and it is overwritten when the spec is run again.
-
-## Two Commands
-
-Just Spec has only two skills.
+Just Spec exposes two skills.
 
 ### `/just-spec:spec`
 
@@ -78,6 +68,29 @@ That last group matters because nothing externally observable distinguishes the 
 A decision is also not skipped just because a conventional default exists. List sort order, whether a date comes from the business current date or the real clock, tie-breaking, rounding — they look settled and still change what people see. The run does not ask, so an inferred default never reaches the person who reviewed the spec.
 
 Questions arrive one at a time, as a selection with a recommendation. When several options are genuinely defensible, you also get each option's upside and downside and the reason behind the recommendation, so answering is a choice rather than an essay.
+
+```text
+Lending is blocked by two rules: an overdue loan, and the per-member limit
+on books out at once. Which one does the refusal name when both apply?
+
+  A. Append the limit check to the end of the existing order
+     + Today's messages stay as they are; the diff is one branch.
+     − A member who is both overdue and at the limit is told to return one
+       more book, returns it, and is then told about the overdue loan.
+  B. Check the overdue loan first
+     + The first message names the blocker that has to be cleared anyway.
+     − The existing order changes, so the messages members at the limit
+       see today have to be re-checked.
+
+Recommended: B. Being at the limit clears by returning any book. Being
+overdue clears only by returning the overdue book, so it outlives A's
+advice and the member comes back to a second refusal.
+
+❯ 1. Overdue first (recommended)
+     Name the overdue loan; check the limit only when nothing is overdue.
+  2. Limit appended last
+     Keep today's order and add the limit check at the end.
+```
 
 After every answer, Just Spec reevaluates the remaining ambiguities instead of following a predefined questionnaire. There is no fixed question limit.
 
@@ -159,7 +172,10 @@ The run ends by writing the per-AC evidence table to `.just-spec/evidence/<slug>
 ```text
 | AC | Result | Test | Command | Observed |
 |---|---|---|---|---|
-| AC1 | PASS | account_deletion_test › owner confirms deletion | npm test -- account_deletion | 1 passed |
+| AC1 | PASS | loan.test.ts › names the overdue loan when both rules block | npm test -- loan | passed |
+| AC2 | PASS | loan.test.ts › checks the limit only when nothing is overdue | npm test -- loan | passed |
+| AC3 | PASS | loan.test.ts (whole file) | npm test -- loan | 41 passed, 0 failed |
+| AC4 | PASS | checked in the browser | npm run dev | a member who is overdue and at the limit is shown "Return the overdue book" |
 ```
 
 Each row names the test that checked the acceptance criterion, the command that ran it, and what it printed.
@@ -169,12 +185,52 @@ Each row names the test that checked the acceptance criterion, the command that 
 For a run you do not want to sit with, hand the same spec to Claude Code's `/goal`. Its evaluator checks the condition after every turn and the session continues until it holds. The spec's Completion section carries the same rules into that run, including the evidence file.
 
 ```text
-/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop.
+/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop. Stop after 10 turns even if not done: do not declare completion; report which ACs are PASS, which are not and why, and a summary of what you did, then stop.
 ```
+
+The 10-turn cap in the condition is a runaway guard, not a target: a complete spec normally finishes in far fewer turns. If the cap fires, suspect the spec and start from the unmet ACs the run reported.
 
 #### Where `/just-spec:build` went, and why `impl` exists
 
 Version 0.7.0 removed an earlier `build` command and handed execution to `/goal` alone. `/just-spec:impl` brings a command back for a different reason: once specs are cut to one coherent outcome, most of them are implemented in one attended pass, and a loop is more than they need. `/goal` remains the tool for the runs that do need one.
+
+## Installation
+
+Add the marketplace in Claude Code:
+
+```text
+/plugin marketplace add Basio0916/just-spec
+```
+
+Install Just Spec:
+
+```text
+/plugin install just-spec@just-spec
+```
+
+Reload plugins if necessary:
+
+```text
+/reload-plugins
+```
+
+## Usage
+
+Create a spec:
+
+```text
+/just-spec:spec Add account deletion with a 14-day recovery window
+```
+
+If there is material ambiguity, Just Spec asks only the questions required to make the behavior unambiguous.
+
+Review the spec. When it is ready, Just Spec prints the line that implements it:
+
+```text
+/just-spec:impl .just-spec/specs/account-deletion.md
+```
+
+The run finishes with an implementation summary and evidence for each Acceptance Criterion, saved to `.just-spec/evidence/account-deletion.md`.
 
 ## Using Just Spec in a Team
 
@@ -193,6 +249,25 @@ Version 0.7.0 removed an earlier `build` command and handed execution to `/goal`
 **Fix the spec first.** When review finds that the behavior is not what was wanted, change the spec and then the implementation. Correcting only the code leaves the two disagreeing.
 
 [docs/REVIEW.md](./docs/REVIEW.md) has the full guide for reviewers.
+
+## What Just Spec Persists
+
+Just Spec keeps only the contract needed to decide whether the implementation is correct:
+
+```text
+Goal
+Requirements
+Acceptance Criteria
+Material Decisions
+Constraints
+Out of Scope
+```
+
+There is no design document, implementation plan, task breakdown, or test plan. That is a consequence of where review happens rather than a goal in itself: every additional artifact is another place your attention has to go.
+
+The model decides how to implement the change from the current codebase at implementation time.
+
+One more file is written when a spec is implemented: `.just-spec/evidence/<slug>.md`, the per-AC evidence table. It is a record of a run, not a plan or a design, and it is overwritten when the spec is run again.
 
 ## Principles
 
@@ -266,44 +341,6 @@ The two compose. Plan Mode governs when Claude Code may edit; Just Spec governs 
 
 Detailed planning remains valuable for large migrations, complex parallel execution, or changes where coordination itself is the hard problem.
 
-## Installation
-
-Add the marketplace in Claude Code:
-
-```text
-/plugin marketplace add Basio0916/just-spec
-```
-
-Install Just Spec:
-
-```text
-/plugin install just-spec@just-spec
-```
-
-Reload plugins if necessary:
-
-```text
-/reload-plugins
-```
-
-## Usage
-
-Create a spec:
-
-```text
-/just-spec:spec Add account deletion with a 14-day recovery window
-```
-
-If there is material ambiguity, Just Spec asks only the questions required to make the behavior unambiguous.
-
-Review the spec. When it is ready, Just Spec prints the line that implements it:
-
-```text
-/just-spec:impl .just-spec/specs/account-deletion.md
-```
-
-The run finishes with an implementation summary and evidence for each Acceptance Criterion, saved to `.just-spec/evidence/account-deletion.md`.
-
 ## When Not to Use Just Spec
 
 Just Spec is not trying to be the right workflow for every kind of development. Deciding whether it fits is your call, not the tool's — it will not refuse a request. These are the cases where a more rigorous planning and review process tends to be a better fit:
@@ -318,7 +355,7 @@ Unattended execution is not on that list. A spec can be handed to `/goal` as it 
 
 Just Spec does not argue that those workflows are unnecessary. It explores a narrower question:
 
-> **If human review is concentrated on one contract, is that enough for everyday development with frontier models?**
+> **Is one contract, settled in conversation, enough to implement from, verify against, and review?**
 
 ## Status
 

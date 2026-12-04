@@ -5,7 +5,7 @@
 Brought implementation back as a command and made the evidence readable in code review.
 
 - Added `/just-spec:impl <spec-path>`. It implements a `ready` or `partial` spec in the current session and verifies it by following the spec's Completion section; it has no iteration rule, attempt limit, or task breakdown of its own. It refuses a `blocked` spec and a `verified` one, and when it finds a gap in the contract it stops with a question for `/just-spec:spec` instead of guessing.
-- Made `/just-spec:spec` end by offering the `/just-spec:impl` line. A spec is cut to one coherent outcome, so one attended run is the standard path. The `/goal` line stays in the README for long or unattended runs.
+- Made `/just-spec:spec` end by offering the `/just-spec:impl` line. A spec is cut to one coherent outcome, so one attended run is the standard path. The `/goal` line, with its 10-turn cap from 0.7.2, stays in the README for long or unattended runs.
 - Persisted the per-AC evidence table to `.just-spec/evidence/<slug>.md`: the spec path, the run date, and for each AC its result, the test that checked it, the command, and what it printed. The rule lives in the fixed Completion section, so a `/goal` run leaves the same file. A re-run overwrites it.
 - Made `/just-spec:spec` set `status` back to `ready` when it updates an existing spec, so a verified spec can be run again after its contract changes.
 - Rewrote the README openings, the flow diagram, and `docs/PHILOSOPHY.md` around the new position: Just Spec writes the spec, implements it, and leaves the evidence. The name still reads as *just the spec*.
@@ -22,6 +22,25 @@ Made the spec reviewable by someone who was not in the interview, so a team can 
 - Added `docs/REVIEW.md` and a team section in both READMEs: review the spec in its own pull request before implementation, read for what is missing, and fix the spec first when review finds a mismatch.
 - Rewrote the "decision maker, not document reviewer" position for two readers: the person who answers, and the reviewer who looks for omissions.
 - Raised the size budgets to 2000 words for `SKILL.md` and 1200 for `references/ambiguity.md`, and added validation for the legend, the citations, and the on-hold format.
+
+## 0.7.2 — 2026-08-12
+
+Added the one element the offered `/goal` condition was missing: a turn cap, so a run that fails to converge on a defective spec burns a bounded number of turns instead of looping forever.
+
+- Extended the `/goal` line that `/just-spec:spec` offers with a hard-coded 10-turn cap and a cap-stop report: stop after 10 turns even if not done, declare nothing complete, and report which ACs are PASS, which are not and why, and a summary of what was done. The line remains a fixed template — the only variable part is the spec path.
+- The cap is a runaway guard, not a target: a complete spec normally finishes in far fewer turns, and 10 is set so that normal work splitting, environment hiccups, and an escalation report never reach it. Both READMEs now say so next to the sample, and the attended-session fallback request carries the same cap.
+- Guarded the clause in CI: `scripts/validate.mjs` now requires the cap phrase in the skill, and the skill's word budget rose by the minimal amount the clause costs (1250 → 1285).
+- The interview flow, the spec template, and the question rules are unchanged.
+
+## 0.7.1 — 2026-08-12
+
+Settled how the name reads and aligned every surface that introduces the project with the position it now holds: `/goal` runs the loop, and Just Spec makes the condition it runs on.
+
+- Moved the reading of the name to the top of README (English and Japanese): *just the spec* — no plan, no task list, no execution machinery, one spec handed straight to `/goal`. `Persistent What. Ephemeral How.` stays directly below it.
+- Rewrote the opening so the division of labour is clear before the first section heading: `/goal` runs unattended until its condition holds, Just Spec builds that condition through the discipline of the interview — four materiality conditions, options with a recommendation, `🤖` on inferred items, rejected options recorded with the reason, and per-AC evidence plus a stop-with-question written into the spec itself.
+- Corrected the two-command leftovers: the section is now `The Command` / 「ひとつのコマンド」, and the plugin exposes one skill.
+- Replaced the "low-ceremony" self-description everywhere it introduced the project — the GitHub repository description, `marketplace.json`, `plugin.json`, `plugins/just-spec/README.md`, and the publish example in `docs/PUBLISH.md` — and dropped the `low-ceremony` tag from both manifests. Lightness was never the claim; the claim is that the spec is a sufficient contract for `/goal`.
+- Left the skills, templates, and references untouched. This release changes documentation and metadata only.
 
 ## 0.7.0 — 2026-08-12
 

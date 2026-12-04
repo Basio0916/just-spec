@@ -335,6 +335,13 @@ for (const relative of activeVerificationFiles) {
   }
 }
 
+for (const relative of ["README.md", "README.ja.md"]) {
+  const text = await readFile(path.join(root, relative), "utf8");
+  if (!text.includes("/goal Implement the spec at") || !text.includes("after 10 turns even if not done")) {
+    fail(`${relative}: the /goal line for long runs must keep its 10-turn cap`);
+  }
+}
+
 const forbiddenNames = new Set(["tasks.md", "design.md", "plan.md", "implementation-plan.md", "test-plan.md"]);
 async function walk(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
