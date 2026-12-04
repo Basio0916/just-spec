@@ -106,7 +106,7 @@ if (JSON.stringify(skillNames) !== JSON.stringify(["spec"])) {
 
 const checks = {
   spec: {
-    maxWords: 1250,
+    maxWords: 2000,
     required: [
       "Acceptance criteria describe observable behavior",
       "There is no fixed question limit",
@@ -123,7 +123,15 @@ const checks = {
       "Offer it only when `status` is `ready`",
       "A conventional default is never a reason to skip a question",
       "states its observation boundary",
-      "Keep the template's Completion section verbatim"
+      "Keep the template's Completion section verbatim",
+      "carries a hold option",
+      "A spec with any question on hold is not ready",
+      "Never fill an item that depends on a held question",
+      "While `status` is `blocked`, do not offer it",
+      ".just-spec/conventions.md",
+      "every AC cites one or more requirements",
+      "An item whose source you cannot cite is never left unmarked",
+      "git config user.name"
     ]
   }
 };
@@ -165,6 +173,7 @@ const requiredFiles = [
   "docs/PHILOSOPHY.md",
   "docs/INTERVIEW.md",
   "docs/VERIFICATION.md",
+  "docs/REVIEW.md",
   "docs/EXPERIMENT.md",
   "docs/PUBLISH.md",
   "LICENSE",
@@ -213,7 +222,7 @@ for (const phrase of [
 }
 
 for (const [relative, maxWords] of [
-  ["plugins/just-spec/skills/spec/references/ambiguity.md", 900]
+  ["plugins/just-spec/skills/spec/references/ambiguity.md", 1200]
 ]) {
   const text = await readFile(path.join(root, relative), "utf8");
   const count = words(text);
@@ -240,6 +249,46 @@ for (const relative of completionCarriers) {
   ]) {
     if (!text.includes(phrase)) fail(`${relative}: Completion section missing invariant: ${phrase}`);
   }
+}
+
+for (const relative of completionCarriers) {
+  const text = await readFile(path.join(root, relative), "utf8");
+  if (!text.includes("How to read the marks") || !text.includes("`👦`") || !text.includes("`🤖`")) {
+    fail(`${relative}: missing the three-mark legend (unmarked / 👦 / 🤖)`);
+  }
+  if (!/^### Sources$/m.test(text) || !/^- \*\*S1:\*\*/m.test(text)) {
+    fail(`${relative}: missing the Sources list`);
+  }
+  if (!/^- \*\*R\d+:\*\* \(S\d+\)/m.test(text)) {
+    fail(`${relative}: no unmarked Requirement cites its source as (S#)`);
+  }
+  if (!/^- \*\*R\d+:\*\* 👦 \(D\d+\)/m.test(text)) {
+    fail(`${relative}: no 👦 Requirement cites its decision as (D#)`);
+  }
+  if (!/^  - Decided by: /m.test(text)) fail(`${relative}: no decision records who decided`);
+  const acLines = text.split("\n").filter((line) => /^- \*\*AC\d+:\*\*/.test(line));
+  if (!acLines.length) fail(`${relative}: no acceptance criteria found`);
+  for (const line of acLines) {
+    if (!/\(R\d+(?:, R\d+)*\)$/.test(line)) {
+      fail(`${relative}: AC does not cite its Requirements as (R#): ${line.slice(0, 40)}`);
+    }
+  }
+}
+
+const specTemplate = await readFile(
+  path.join(root, "plugins/just-spec/skills/spec/templates/spec.md"),
+  "utf8"
+);
+for (const phrase of ["set `status` to `blocked`", "- **Q1:**", "Affects:", "(Q1) undecided"]) {
+  if (!specTemplate.includes(phrase)) fail(`templates/spec.md: missing on-hold question format: ${phrase}`);
+}
+const overviewTemplate = await readFile(
+  path.join(root, "plugins/just-spec/skills/spec/templates/overview.md"),
+  "utf8"
+);
+if (!/^## Sources$/m.test(overviewTemplate)) fail("templates/overview.md: missing the Sources section");
+for (const phrase of ["Hold — someone else should decide this", "`👦` decision", "Decided by:"]) {
+  if (!ambiguityReference.includes(phrase)) fail(`ambiguity.md: missing hold or decider rule: ${phrase}`);
 }
 
 const activeVerificationFiles = [
@@ -283,5 +332,6 @@ console.log("- marketplace and plugin manifests: valid JSON");
 console.log("- dynamic ambiguity interview invariants: present");
 console.log("- contract-derived oracle discipline: present");
 console.log("- fixed Completion section in template and example: present");
+console.log("- source marks, (S#)/(R#) traceability, and on-hold questions: present");
 console.log("- obsolete numerical interview rules: absent");
 console.log("- persistent plan/design/task/test-plan artifacts: absent");

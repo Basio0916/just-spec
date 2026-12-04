@@ -27,7 +27,7 @@ What follows from that:
 - **The spec is both the output of the conversation and the input to the loop.** You read it, and so does the evaluator, so its acceptance criteria have to be checkable from what the run reports.
 - **There is no build command.** Iteration, retry, and stop judgement belong to `/goal`. Just Spec ends by handing you the line that starts it.
 - **Done means the contract is satisfied, not that a plan was executed.** The acceptance criteria are the detectors; the run reports evidence for each one, and partial satisfaction is not completion.
-- **You are the decision maker, not a document reviewer.** Just Spec brings each material decision to you with options and a recommendation, and you choose. It does not create a step where you go hunting through a document for problems.
+- **The spec has two readers.** The person who answers decides: Just Spec brings each material decision with options and a recommendation, and they choose. A teammate who was not in the conversation reviews: the spec shows who decided what, what the request asked for, and what is still open, so they can look for what is missing.
 
 ## What Just Spec Persists
 
@@ -89,13 +89,35 @@ The resulting spec is stored at:
 
 ### Reading a Spec
 
-Two kinds of content live in a spec: decisions you confirmed by answering, and statements Just Spec inferred from the codebase. Confirming your own decision is quick. Checking an inference is the part that actually needs you, so inferences are marked:
+Three kinds of content live in a spec, and each item shows which kind it is:
 
 ```text
+- **R1:** (S1) A signed-in user can request deletion of their own account.
+- **R2:** 👦 (D1) A deletion request schedules permanent deletion after 14 days.
 - **R4:** 🤖 Deletion is rejected while a payout is still pending.
 ```
 
-`🤖` means Just Spec inferred this item and recommends you confirm it. Unmarked items came from your answers.
+- An unmarked item is stated in the source request. `(S1)` points at the source, listed under Context.
+- `👦` means a human decided this during the interview. `(D1)` points at the decision, which records who decided, the option that was rejected, and why.
+- `🤖` means Just Spec inferred this item from the codebase and nobody decided it.
+
+Acceptance criteria carry no mark. Each one cites the requirements it verifies, such as `(R1, R3)`, so a requirement with no acceptance criterion is visible, and so is an acceptance criterion nobody asked for.
+
+### Putting a question on hold
+
+Every material question includes a hold option, for a decision the person answering cannot or should not make alone. The interview continues with the questions that do not depend on it. The held question is written into the spec's Open Questions with its options, their upsides and downsides, and the recommendation, so someone who was not there can answer it. The spec's `status` becomes `blocked`, the items that depend on the question stay undecided, and no line to run is offered.
+
+To answer later, pass the spec path back:
+
+```text
+/just-spec:spec .just-spec/specs/<slug>.md
+```
+
+Only the held questions are asked again.
+
+### Team conventions
+
+Some decisions are the same for every spec in a codebase: how lists are sorted, which clock a date comes from, how amounts are rounded. Write them once in `.just-spec/conventions.md`. Just Spec reads the file when it exists and does not ask about what it settles. The file is yours to edit; Just Spec never writes to it.
 
 ### Running the spec
 
@@ -131,6 +153,22 @@ instead of completing if an AC turns out to be unsatisfiable.
 #### Where `/just-spec:build` went
 
 Earlier versions shipped a `build` command that implemented the spec itself. Execution now belongs to `/goal`, which is the official loop and the one worth trusting when no one is watching, so `build` was removed rather than kept as a wrapper around it. If you were using it, run the line offered at the end of `/just-spec:spec` instead; for a spec written before this change, the same line works with its path.
+
+## Using Just Spec in a Team
+
+**Review the spec before the implementation.** Open a pull request that contains only the spec, and review it before anything is built. This is the main path: a mismatch found here costs one edit to one file. Reviewing the spec in the same pull request as the code also works; read the spec first, then the code against it.
+
+**Read for what is missing.** A missing acceptance criterion produces no failing test and no finding later, so it can only be caught here. Read in this order:
+
+1. `👦` items — who decided, what was rejected, and whether you agree.
+2. `🤖` items — nobody decided these.
+3. Out of Scope — nothing you expected is listed there.
+4. Sources against Requirements — every behavior the source asks for is a Requirement or an Out of Scope item.
+5. Requirements against Acceptance Criteria — every Requirement is cited by an AC that would fail if it were broken.
+
+**Fix the spec first.** When review finds that the behavior is not what was wanted, change the spec and then the implementation. Correcting only the code leaves the two disagreeing.
+
+[docs/REVIEW.md](./docs/REVIEW.md) has the full guide for reviewers.
 
 ## Principles
 

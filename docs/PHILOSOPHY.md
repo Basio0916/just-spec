@@ -43,7 +43,11 @@ Reversibility is a separate axis from observability. Transaction boundaries, eve
 
 Having a plausible default is a third thing, and it is not an excuse. The sort order of a list, whether a date comes from the business current date or the real clock, tie-breaking, rounding: each has an answer that looks natural enough to pass unnoticed, and each changes what users observe. Under unattended execution nobody is there to catch the inferred one, so the default's existence and the decision's materiality are judged separately.
 
-The human is a decision maker here, not a document reviewer. The model carries each decision to them with options and a recommendation, and they choose. Just Spec does not create a step where a human reads a document looking for problems.
+The person who answers is a decision maker. The model carries each decision to them with options and a recommendation, and they choose; they are not asked to read a document looking for problems they just resolved.
+
+A team adds a second reader: a reviewer who was not in the conversation. Their job is different. They cannot confirm their own decisions, because they made none, so the spec has to show them where each line came from — the source request, a named person's choice, or the model's inference — and how each requirement is covered. With that visible, the reviewer spends their attention on the one thing only a reader can find: what is missing.
+
+A decision the answering person should not make alone is put on hold, not guessed at. The question is persisted with its options and comparison, the spec is blocked, and whoever owns the decision answers it later.
 
 Questions consume human attention. Zero questions is a good result when the answer is already present in the context. A longer interview is also valid when one cohesive capability genuinely contains several material decisions.
 

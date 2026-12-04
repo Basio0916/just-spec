@@ -46,6 +46,7 @@ Ask through `AskUserQuestion`. For a simple confirmation the options alone are e
 When membership is removed, what happens to old notifications?
 A. Keep them; links return access denied (recommended)
 B. Hide them
+C. Hold — someone else should decide this
 
 This changes retention and authorization behavior.
 ```
@@ -59,15 +60,18 @@ A. Keep and deny. Upside: the audit trail survives a membership change.
    Downside: users see entries they can no longer open.
 B. Hide. Upside: the list always matches current access.
    Downside: removal silently rewrites what the user already saw.
+C. Hold — someone else should decide this.
 
 This changes retention and authorization behavior.
 ```
 
 Ask exactly one question and accept a custom answer. Never require free text.
 
+The hold option is always last, with at most three real options beside it. Holding does not end the interview: continue with the questions that do not depend on the held one. The held question is written into the spec's Open Questions with its options, comparison, and recommendation, the spec becomes `blocked`, and items that depend on it stay undecided instead of taking the recommended option.
+
 ## Recording the choice
 
-Write the chosen option, the main rejected option, and the rationale you already presented—marked `🤖`, since it is your reasoning rather than the human's. Add an invariant or a revisit condition only when one exists. Do not ask the human to justify a choice; when they go against the recommendation, an optional one-line note is the most you may request.
+A choice the human made is a `👦` decision: write the chosen option, `Decided by:` with the name from `git config user.name` (never ask for it), the main rejected option, and the rationale you already presented—marked `🤖`, since it is your reasoning rather than the human's. A decision you made without asking is marked `🤖` as a whole. Add an invariant or a revisit condition only when one exists. Do not ask the human to justify a choice; when they go against the recommendation, an optional one-line note is the most you may request.
 
 For long interviews, summarize `Resolved` and `Still material`. A checkpoint is orientation, not an approval gate.
 
@@ -85,4 +89,4 @@ If a cohesive capability is too large for one bounded build and no independent s
 
 ## Readiness
 
-Ready means the goal and observable behavior are clear, ACs are testable, required material decisions and cross-boundary invariants are resolved, and no open ambiguity can change whether the implementation is correct. The number of questions asked is not a readiness signal.
+A spec with a question on hold is `blocked`, not ready. Ready means the goal and observable behavior are clear, ACs are testable, required material decisions and cross-boundary invariants are resolved, and no open ambiguity can change whether the implementation is correct. The number of questions asked is not a readiness signal.

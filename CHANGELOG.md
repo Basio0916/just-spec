@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — 2026-12-04
+
+Made the spec reviewable by someone who was not in the interview, so a team can review it before anything is implemented.
+
+- Split the origin of every Requirement, Constraint, and Out of Scope item into three kinds: unmarked for what the source request states, `👦` for what a human decided in the interview, and `🤖` for what was inferred. A `👦` item cites its decision as `(D#)`, and the decision records who decided, taken from `git config user.name`.
+- Added traceability in both hops. The spec lists its Sources, unmarked Requirements cite them as `(S#)`, and every AC cites the Requirements it verifies as `(R#)`. The final check now runs both ways and also confirms that every behavioral statement in the sources became a Requirement or an Out of Scope item.
+- Added a hold option to every material question. A held question is written into Open Questions with its options, comparison, and recommendation; the spec becomes `blocked`, dependent items stay undecided, and no run line is offered. Passing the spec path to `/just-spec:spec` again resumes only the held questions.
+- Made `/just-spec:spec` read `.just-spec/conventions.md` when it exists, so decisions a team has already made are not asked again. The skill never writes to that file.
+- Added `docs/REVIEW.md` and a team section in both READMEs: review the spec in its own pull request before implementation, read for what is missing, and fix the spec first when review finds a mismatch.
+- Rewrote the "decision maker, not document reviewer" position for two readers: the person who answers, and the reviewer who looks for omissions.
+- Raised the size budgets to 2000 words for `SKILL.md` and 1200 for `references/ambiguity.md`, and added validation for the legend, the citations, and the on-hold format.
+
 ## 0.7.0 — 2026-08-12
 
 Repositioned Just Spec as the upstream half of loop engineering: execution moved to Claude Code's `/goal`, the `build` command was removed, and the spec phase was raised to the standard an unattended run requires.
