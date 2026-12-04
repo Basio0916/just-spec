@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.0 — 2026-12-04
+
+Brought implementation back as a command and made the evidence readable in code review.
+
+- Added `/just-spec:impl <spec-path>`. It implements a `ready` or `partial` spec in the current session and verifies it by following the spec's Completion section; it has no iteration rule, attempt limit, or task breakdown of its own. It refuses a `blocked` spec and a `verified` one, and when it finds a gap in the contract it stops with a question for `/just-spec:spec` instead of guessing.
+- Made `/just-spec:spec` end by offering the `/just-spec:impl` line. A spec is cut to one coherent outcome, so one attended run is the standard path. The `/goal` line stays in the README for long or unattended runs.
+- Persisted the per-AC evidence table to `.just-spec/evidence/<slug>.md`: the spec path, the run date, and for each AC its result, the test that checked it, the command, and what it printed. The rule lives in the fixed Completion section, so a `/goal` run leaves the same file. A re-run overwrites it.
+- Made `/just-spec:spec` set `status` back to `ready` when it updates an existing spec, so a verified spec can be run again after its contract changes.
+- Rewrote the README openings, the flow diagram, and `docs/PHILOSOPHY.md` around the new position: Just Spec writes the spec, implements it, and leaves the evidence. The name still reads as *just the spec*.
+- Updated `scripts/validate.mjs` for the two-skill surface, the impl skill's invariants, the evidence path in the Completion section, and an identical Completion section in the template and the example.
+
 ## 0.8.0 — 2026-12-04
 
 Made the spec reviewable by someone who was not in the interview, so a team can review it before anything is implemented.

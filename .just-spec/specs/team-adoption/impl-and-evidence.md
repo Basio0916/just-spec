@@ -1,7 +1,7 @@
 ---
 title: /just-spec:impl と、コードレビューで読める Evidence ファイル
 slug: impl-and-evidence
-status: ready
+status: verified
 created: 2026-12-04
 updated: 2026-12-04
 ---

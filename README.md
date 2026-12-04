@@ -4,28 +4,28 @@
 
 **Persistent What. Ephemeral How.**
 
-Just Spec is the upstream half of loop engineering for Claude Code.
+Just Spec turns a change request into a spec a team can review, implements that spec, and leaves evidence for every acceptance criterion.
 
-The loop itself already exists. Claude Code's `/goal` takes a completion condition, has an evaluator check it after every turn, and keeps Claude working until it holds. What a loop cannot supply for itself is its reference signal — detectors sharp enough to separate *done* from *nearly done*. Just Spec produces that signal with you, in conversation, as a spec whose acceptance criteria are verifiable.
+It does this with two commands. `/just-spec:spec` works out with you what must be true and writes it down as a behavioral contract. `/just-spec:impl` builds against that contract and records which test confirmed which acceptance criterion. The contract is the only thing in between.
 
-The name reads as *just the spec*: the spec is the only thing this workflow asks you to produce, and the only thing it hands to the loop.
+The name reads as *just the spec*: the spec is the only thing this workflow asks a human to review.
 
 ```text
 Request
    ↓
-/just-spec:spec        ← you decide material ambiguity here
+/just-spec:spec        ← material ambiguity is decided here
    ↓
-Behavioral Contract    ← the reference signal
+Behavioral Contract    ← reviewed here, before anything is built
    ↓
-/goal <one line>       ← Claude Code's own loop runs it
+/just-spec:impl        ← implements and verifies against the contract
    ↓
 Implementation + AC Evidence
 ```
 
 What follows from that:
 
-- **The spec is both the output of the conversation and the input to the loop.** You read it, and so does the evaluator, so its acceptance criteria have to be checkable from what the run reports.
-- **There is no build command.** Iteration, retry, and stop judgement belong to `/goal`. Just Spec ends by handing you the line that starts it.
+- **The spec is both the output of the conversation and the input to the implementation.** A reviewer reads it and so does the run, so its acceptance criteria have to be checkable from what the run reports.
+- **Implementation is one bounded run.** A spec is cut to one coherent outcome, so `/just-spec:impl` is expected to finish in a single session. A spec that does not fit one run was cut too large. For a long run nobody watches, the same spec can be handed to Claude Code's `/goal`.
 - **Done means the contract is satisfied, not that a plan was executed.** The acceptance criteria are the detectors; the run reports evidence for each one, and partial satisfaction is not completion.
 - **The spec has two readers.** The person who answers decides: Just Spec brings each material decision with options and a recommendation, and they choose. A teammate who was not in the conversation reviews: the spec shows who decided what, what the request asked for, and what is still open, so they can look for what is missing.
 
@@ -45,6 +45,8 @@ Out of Scope
 There is no design document, implementation plan, task breakdown, or test plan. That is a consequence of where review happens rather than a goal in itself: every additional artifact is another place your attention has to go.
 
 The model decides how to implement the change from the current codebase when it builds.
+
+One more file is written when a spec is implemented: `.just-spec/evidence/<slug>.md`, the per-AC evidence table. It is a record of a run, not a plan or a design, and it is overwritten when the spec is run again.
 
 ## Two Commands
 
@@ -73,7 +75,7 @@ It asks about **material ambiguity** — decisions that can change whether the i
 
 That last group matters because nothing externally observable distinguishes the options today. The cost arrives later, when the choice has to be undone.
 
-A decision is also not skipped just because a conventional default exists. List sort order, whether a date comes from the business current date or the real clock, tie-breaking, rounding — they look settled and still change what people see. Nobody is watching the run, so an inferred default has no second chance to be noticed.
+A decision is also not skipped just because a conventional default exists. List sort order, whether a date comes from the business current date or the real clock, tie-breaking, rounding — they look settled and still change what people see. The run does not ask, so an inferred default never reaches the person who reviewed the spec.
 
 Questions arrive one at a time, as a selection with a recommendation. When several options are genuinely defensible, you also get each option's upside and downside and the reason behind the recommendation, so answering is a choice rather than an essay.
 
@@ -119,15 +121,15 @@ Only the held questions are asked again.
 
 Some decisions are the same for every spec in a codebase: how lists are sorted, which clock a date comes from, how amounts are rounded. Write them once in `.just-spec/conventions.md`. Just Spec reads the file when it exists and does not ask about what it settles. The file is yours to edit; Just Spec never writes to it.
 
-### Running the spec
+### `/just-spec:impl`
 
-When the spec is ready, `/just-spec:spec` ends by handing you a line to run. It points at the spec file and stays the same length whether the spec has two acceptance criteria or thirty — the run reads the file itself.
+Implements a spec and verifies it.
 
 ```text
-/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop.
+/just-spec:impl .just-spec/specs/<slug>.md
 ```
 
-From there the loop is Claude Code's. Nobody has to sit with it: the evaluator checks the condition after every turn and the session continues until it holds.
+When the spec is ready, `/just-spec:spec` ends by handing you this line. The run reads the spec itself and follows its Completion section: every acceptance criterion `PASS` with executed evidence, expected results taken from the contract and never from the code, and a stop with a question when an acceptance criterion cannot be satisfied or keeps failing. The command has no iteration rules of its own.
 
 ```text
 Behavioral Contract
@@ -142,17 +144,37 @@ Behavioral Contract
 
 The model may plan internally as needed, but the implementation plan remains ephemeral. No plan and no task list are produced.
 
-Where `/goal` is unavailable — an older Claude Code, or goals turned off — ask for the same thing in an attended session. The definition of done does not change:
+It does not run every spec:
+
+- a `ready` spec, or a `partial` one from an earlier run, is implemented;
+- a `blocked` spec is not, and you get the list of its held questions;
+- a `verified` spec is not, until `/just-spec:spec` updates it and makes it `ready` again.
+
+If the run finds that the contract is silent on something that changes correctness, it stops and brings the question back to `/just-spec:spec`. It does not guess, even though you are there to ask: the decision belongs in the spec, where a reviewer will see it.
+
+#### The evidence file
+
+The run ends by writing the per-AC evidence table to `.just-spec/evidence/<slug>.md`:
 
 ```text
-Implement .just-spec/specs/<slug>.md. Follow its Completion section: every AC PASS with
-executed evidence, a per-AC evidence table, no Constraint violated, and stop with a question
-instead of completing if an AC turns out to be unsatisfiable.
+| AC | Result | Test | Command | Observed |
+|---|---|---|---|---|
+| AC1 | PASS | account_deletion_test › owner confirms deletion | npm test -- account_deletion | 1 passed |
 ```
 
-#### Where `/just-spec:build` went
+Each row names the test that checked the acceptance criterion, the command that ran it, and what it printed.
 
-Earlier versions shipped a `build` command that implemented the spec itself. Execution now belongs to `/goal`, which is the official loop and the one worth trusting when no one is watching, so `build` was removed rather than kept as a wrapper around it. If you were using it, run the line offered at the end of `/just-spec:spec` instead; for a spec written before this change, the same line works with its path.
+#### Long or unattended runs
+
+For a run you do not want to sit with, hand the same spec to Claude Code's `/goal`. Its evaluator checks the condition after every turn and the session continues until it holds. The spec's Completion section carries the same rules into that run, including the evidence file.
+
+```text
+/goal Implement the spec at .just-spec/specs/<slug>.md. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop.
+```
+
+#### Where `/just-spec:build` went, and why `impl` exists
+
+Version 0.7.0 removed an earlier `build` command and handed execution to `/goal` alone. `/just-spec:impl` brings a command back for a different reason: once specs are cut to one coherent outcome, most of them are implemented in one attended pass, and a loop is more than they need. `/goal` remains the tool for the runs that do need one.
 
 ## Using Just Spec in a Team
 
@@ -165,6 +187,8 @@ Earlier versions shipped a `build` command that implemented the spec itself. Exe
 3. Out of Scope — nothing you expected is listed there.
 4. Sources against Requirements — every behavior the source asks for is a Requirement or an Out of Scope item.
 5. Requirements against Acceptance Criteria — every Requirement is cited by an AC that would fail if it were broken.
+
+**Review the code against the evidence.** The pull request with the implementation also contains `.just-spec/evidence/<slug>.md`. Open it next to the spec: for each acceptance criterion it names the test that checked it. Read that test and ask whether it would fail if the criterion were broken. An acceptance criterion whose row is not `PASS`, or whose test does not exercise it, is the finding.
 
 **Fix the spec first.** When review finds that the behavior is not what was wanted, change the spec and then the implementation. Correcting only the code leaves the two disagreeing.
 
@@ -224,7 +248,7 @@ A missing contract produces no failing test, no error, and no review finding. It
 
 That is the bet this workflow makes, and it is why spec review is the one review Just Spec asks you for. Everything else is arranged so that you still have the attention left to do it.
 
-The evaluator has a blind spot of the same shape. It judges the run from what the run wrote into the conversation, so it never checks whether the evidence table is honest. A `PASS` recorded for a check that was never executed reads exactly like one that was, and passes.
+The evidence has a blind spot of the same shape. Nothing checks whether the evidence table is honest: `/goal`'s evaluator judges a run from what the run wrote into the conversation, and the evidence file is written by the same run it describes. A `PASS` recorded for a check that was never executed reads exactly like one that was. That is why code review reads the test behind each row, not only the row.
 
 ## Just Spec and Plan Mode
 
@@ -272,13 +296,13 @@ Create a spec:
 
 If there is material ambiguity, Just Spec asks only the questions required to make the behavior unambiguous.
 
-Once the spec is ready, Just Spec prints the `/goal` line for it. Run that line, and the session works until every acceptance criterion is satisfied:
+Review the spec. When it is ready, Just Spec prints the line that implements it:
 
 ```text
-/goal Implement the spec at .just-spec/specs/account-deletion.md. Done only when: ...
+/just-spec:impl .just-spec/specs/account-deletion.md
 ```
 
-The run finishes with an implementation summary and evidence for each Acceptance Criterion.
+The run finishes with an implementation summary and evidence for each Acceptance Criterion, saved to `.just-spec/evidence/account-deletion.md`.
 
 ## When Not to Use Just Spec
 
@@ -290,7 +314,7 @@ Just Spec is not trying to be the right workflow for every kind of development. 
 - Complex architectural changes
 - Work requiring strong audit or approval processes
 
-Unattended execution is not on that list. With `/goal` driving the run it is the normal path, and what decides whether it goes well is whether the spec is complete enough to be executed without asking you anything mid-run. That is why the spec phase asks about decisions that have a plausible default, and why acceptance criteria for screen behavior say which output they are checked in.
+Unattended execution is not on that list. A spec can be handed to `/goal` as it is, and what decides whether that goes well is whether the spec is complete enough to be executed without asking you anything mid-run. Just Spec holds every spec to that bar, including the ones you run yourself with `/just-spec:impl`. That is why the spec phase asks about decisions that have a plausible default, and why acceptance criteria for screen behavior say which output they are checked in.
 
 Just Spec does not argue that those workflows are unnecessary. It explores a narrower question:
 
@@ -300,13 +324,14 @@ Just Spec does not argue that those workflows are unnecessary. It explores a nar
 
 Just Spec is currently experimental.
 
-It deliberately exposes one command:
+It deliberately exposes two commands:
 
 ```text
 /just-spec:spec
+/just-spec:impl
 ```
 
-Execution is Claude Code's `/goal`. The goal is not to add more workflow. The goal is to keep human attention on the one document where spending it changes the outcome, and to leave the loop to the tool that already has one.
+The goal is not to add more workflow. The goal is to keep human attention on the one document where spending it changes the outcome, and to make the rest — implementation and its evidence — follow from that document.
 
 ## License
 

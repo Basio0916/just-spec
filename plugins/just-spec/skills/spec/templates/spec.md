@@ -39,12 +39,13 @@ For an AC about screen output or screen interaction, state the observation bound
 
 ## Completion
 
-This section is fixed. Keep it in every spec: it is what carries the rules into a run that nobody is watching.
+This section is fixed. Keep it in every spec: it is what carries the rules into the run, whichever command runs the spec.
 
 - Completion means every AC is `PASS` with executed evidence, reported as a per-AC evidence table (AC / result / evidence). Partial satisfaction—"the main ACs are met"—is not completion.
 - Expected results come from this spec, never from the current implementation or from observed output: verification is contract-derived. Evidence names the check that was run, its command, and what it printed; a check that was not executed is never reported as `PASS`.
 - If satisfying one AC necessarily violates another AC or a Constraint, do not declare completion. Report the conflict and what was attempted, then stop.
 - If the same AC keeps failing, stop instead of retrying indefinitely. Report what was attempted, the detector output, and the suspected cause, framed as the question the human must decide: change the spec, or relax the constraint.
+- Save the per-AC evidence table to `.just-spec/evidence/<slug>.md`, overwriting an earlier run: the spec path, the run date, and for each AC its result, the test that checked it (file and test name), the command, and what it printed.
 - On completion, set this spec's `status` to `verified` when every AC is `PASS`, and to `partial` otherwise.
 
 ## Decisions

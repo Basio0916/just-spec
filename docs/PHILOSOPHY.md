@@ -1,14 +1,14 @@
 # Philosophy
 
-## Upstream of the loop
+## From conversation to evidence
 
-Claude Code's `/goal` supplies the loop: a completion condition, an evaluator that checks it after every turn, and a session that keeps going until it holds. What a loop cannot produce for itself is its reference signal. Just Spec occupies that upstream position — it manufactures detectors, in conversation with a human, and hands them to the loop.
+Just Spec covers one path: a conversation produces a behavioral contract, the contract is implemented, and each acceptance criterion ends with evidence. `/just-spec:spec` owns the first step and `/just-spec:impl` the other two. The contract is the only thing that passes between them.
 
-Execution is therefore not part of this tool. There is no build command, no iteration rule, and no stop condition of its own; reimplementing them would be reinventing an official feature, and the official one is the one worth trusting when nobody is watching.
+An earlier version ended at the contract and left execution entirely to Claude Code's `/goal`. That was the right call for runs nobody watches: a loop with an evaluator is an official feature, and reimplementing one would be reinventing it. What changed is the observation that most specs do not need a loop. A spec is cut to one coherent outcome, and a spec that size is usually implemented in a single attended pass. When it is not, the more likely fault is that the spec was cut too large.
 
-Two things follow. The spec must be complete enough to be executed without anyone present, because nothing in the loop can ask a question on the human's behalf. And the rules of the run have to travel inside the spec, because the spec and a short condition are the only things that reach the session.
+So `/just-spec:impl` is deliberately thin. It has no iteration rule, no attempt limit, and no stop condition of its own. The rules of the run live in the spec's fixed Completion section, which is why the same spec can still be handed to `/goal` unchanged when a run is long or unattended.
 
-The evaluator judges from what the run wrote into the conversation. It does not run commands or open files. So an acceptance criterion is only useful when its result surfaces in the transcript, and the per-AC evidence table is how that happens.
+Two things follow. The spec must be complete enough to be executed without asking, whether or not someone is present, because a decision made mid-run never reaches the reviewer who approved the spec. And the evidence has to outlive the session: the per-AC table is written to a file, so the person reviewing the code can see which test stands behind which criterion.
 
 ## Where human review belongs
 
@@ -41,7 +41,7 @@ The model should not ask the human to choose a filename, class structure, or obv
 
 Reversibility is a separate axis from observability. Transaction boundaries, event publication, concurrency control, cache coherence, and schema design can look identical from outside on the day they are chosen, and still be the most expensive decisions in the change. Those belong to the human.
 
-Having a plausible default is a third thing, and it is not an excuse. The sort order of a list, whether a date comes from the business current date or the real clock, tie-breaking, rounding: each has an answer that looks natural enough to pass unnoticed, and each changes what users observe. Under unattended execution nobody is there to catch the inferred one, so the default's existence and the decision's materiality are judged separately.
+Having a plausible default is a third thing, and it is not an excuse. The sort order of a list, whether a date comes from the business current date or the real clock, tie-breaking, rounding: each has an answer that looks natural enough to pass unnoticed, and each changes what users observe. The run does not ask, and a default it inferred never reaches the reviewer who approved the spec, so the default's existence and the decision's materiality are judged separately.
 
 The person who answers is a decision maker. The model carries each decision to them with options and a recommendation, and they choose; they are not asked to read a document looking for problems they just resolved.
 
@@ -95,7 +95,7 @@ So an AC about screen output or interaction carries its observation boundary in 
 
 ## Coherent work over microtasks
 
-Fine-grained tasks can help weak models, parallel work, and resumability. They also multiply context reloads, orchestration, reviews, and token cost. Just Spec gives one bounded behavioral contract to one frontier-model session, and lets `/goal` decide when that session is finished.
+Fine-grained tasks can help weak models, parallel work, and resumability. They also multiply context reloads, orchestration, reviews, and token cost. Just Spec gives one bounded behavioral contract to one frontier-model session, and the contract's Completion section decides when that session is finished.
 
 ## Ceremony must earn its cost
 
@@ -107,7 +107,7 @@ Acceptance criteria are detectors, and the run is a loop against them. A detecto
 
 A missing acceptance criterion produces no failing test, no error, and no review finding. It is indistinguishable from success at every point after the spec is written. The residual risk of the whole workflow therefore collects in one place: the human reading the spec before the run starts.
 
-The evaluator adds a second blind spot of the same shape. It reads the run's own report, so an evidence table that claims `PASS` for a check nobody executed satisfies it exactly as well as an honest one.
+The evidence adds a second blind spot of the same shape. The evidence file is written by the run it describes, and `/goal`'s evaluator reads the run's own report, so a table that claims `PASS` for a check nobody executed looks exactly like an honest one. Code review reads the test behind each row for that reason.
 
 This is a deliberate bet rather than an oversight, and the marking of inferred items exists to make that reading cheaper. The bet should be stated plainly in the documentation instead of being hidden behind the parts that are automated.
 
@@ -121,6 +121,6 @@ Just Spec is not designed to replace rigorous workflows for:
 - formal architecture approval;
 - programs too large for a bounded contract and session.
 
-Unattended execution is not among them. It is the standard path once `/goal` drives the run; what governs whether it holds up is whether the spec was finished to the point where the run never needs to ask.
+Unattended execution is not among them. A spec can be handed to `/goal` as it is; what governs whether that holds up is whether the spec was finished to the point where the run never needs to ask.
 
 The project tests a narrower claim about normal day-to-day feature development.

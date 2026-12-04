@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Create or update a lean behavioral contract from a change request, issue, or document, and hand it to Claude Code's /goal. Use explicitly when behavior must be clarified before implementation.
+description: Create or update a lean behavioral contract from a change request, issue, or document, and hand it to /just-spec:impl. Use explicitly when behavior must be clarified before implementation.
 disable-model-invocation: true
 argument-hint: <change request, issue, source document, or path of a blocked spec>
 ---
@@ -9,14 +9,14 @@ argument-hint: <change request, issue, source document, or path of a blocked spe
 
 Input: `$ARGUMENTS`
 
-Create the smallest behavioral contract that makes the request implementable and verifiable, then hand it to `/goal`. Persist **what must be true**; leave **how to implement it** ephemeral.
+Create the smallest behavioral contract that makes the request implementable and verifiable, then hand it to `/just-spec:impl`. Persist **what must be true**; leave **how to implement it** ephemeral.
 
 The spec has two readers: the human who answers your questions, and a reviewer who was not in the conversation. Write it so the reviewer can tell who decided what, what the source request asked for, and what is still undecided.
 
 ## Principles
 
 - Acceptance criteria describe observable behavior through a public interface, stable domain boundary, or observable state.
-- The contract is executed unattended by `/goal`, never by this skill: it must be complete enough that the run never needs to ask, and every AC checkable from what the run reports.
+- The contract is executed by `/just-spec:impl`, or unattended by `/goal`, never by this skill. A human may be present at the run, and the bar does not drop: the contract must be complete enough that the run never needs to ask, and every AC checkable from what the run reports.
 - Tests come from the contract, not the implementation. Expected results come from the request, an explicit existing contract, or a resolved material decision—not from copying the current implementation.
 - Exclude private methods, class structure, file layout, algorithms, mock interactions, and implementation order unless they are themselves contractual.
 - Do not create `design.md`, `plan.md`, `tasks.md`, `test-plan.md`, implementation steps, or subagent work queues. Do not invoke subagents.
@@ -91,6 +91,8 @@ Use `${CLAUDE_SKILL_DIR}/templates/spec.md` and save to:
 
 `.just-spec/specs/<slug>.md`
 
+When you update an existing spec, set its `status` back to `ready`, or to `blocked` while a question is on hold, so a spec that was `verified` or `partial` can be run again against the new contract.
+
 Include only:
 
 - Goal
@@ -108,7 +110,7 @@ Each AC states enough precondition/input, action/event, and observable result to
 
 An AC about screen output or screen interaction also states its observation boundary: what is executed and in which output the result is checked—"the rendered markup distinguishes rank and status", "an actionable button is shown only when the action can succeed". Otherwise verification drifts to a shallower layer. Do not apply it to domain or service ACs.
 
-Keep the template's Completion section verbatim: it is the only place the rules of the run reach an unattended session.
+Keep the template's Completion section verbatim: it is the only place the rules of the run are written, whichever command runs the spec.
 
 #### Where each item came from
 
@@ -155,12 +157,10 @@ Report:
 
 - the spec path, key material decisions, and assumptions resolved without asking;
 - a line telling the human that this spec is the only artifact the workflow asks them to review, and that the `👦` and `🤖` items deserve attention first; and
-- the `/goal` line below, in a copyable block.
-
-Fill in only the spec path; do not translate or enumerate Requirements or ACs there. The condition is the same length whatever the spec's size, and the run reads the file itself.
+- the line that runs it, in a copyable block, with only the spec path filled in:
 
 ```text
-/goal Implement the spec at <spec-path>. Done only when: you have read it; every AC in it is PASS with executed evidence; you reported a per-AC evidence table (AC / result / evidence); no Constraint is violated. Partial satisfaction is not done. If an AC is unsatisfiable or keeps failing, do not complete: report the conflict, what you tried, and the question the human must decide, then stop.
+/just-spec:impl <spec-path>
 ```
 
 Offer it only when `status` is `ready`. While `status` is `blocked`, do not offer it: list the questions on hold instead, and say that running this skill again with the spec path resumes them.

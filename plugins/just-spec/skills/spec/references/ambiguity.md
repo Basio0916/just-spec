@@ -24,7 +24,7 @@ A plausible default makes a decision easy to miss, not safe to skip. Whether a d
 - precedence when values or timestamps tie;
 - rounding and boundary handling.
 
-Each has an obvious-looking answer and changes what users observe, and the run that would have inferred it has nobody watching. Ask instead. The widening stops there: a question that focused inspection or the requirements answer stays unasked.
+Each has an obvious-looking answer and changes what users observe, and the run that would have inferred it does not ask. Ask instead. The widening stops there: a question that focused inspection or the requirements answer stays unasked.
 
 Usually decide without asking:
 

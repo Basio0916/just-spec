@@ -100,11 +100,26 @@ try {
   fail(`cannot read skill directory: ${error.message}`);
 }
 
-if (JSON.stringify(skillNames) !== JSON.stringify(["spec"])) {
-  fail(`prototype must expose exactly the spec skill; found: ${skillNames.join(", ")}`);
+if (JSON.stringify(skillNames) !== JSON.stringify(["impl", "spec"])) {
+  fail(`prototype must expose exactly the impl and spec skills; found: ${skillNames.join(", ")}`);
 }
 
 const checks = {
+  impl: {
+    maxWords: 1000,
+    required: [
+      "Follow the spec's Completion section",
+      "There is no iteration rule, attempt limit, or stop condition here",
+      "Do not invoke subagents",
+      "Do not create `design.md`, `plan.md`, `tasks.md`, `test-plan.md`",
+      "`ready` or `partial` — implement it",
+      "`blocked`, or Open Questions is anything other than `None` — do not implement",
+      "`verified` — do not implement",
+      "never fill it with a guess",
+      ".just-spec/evidence/<slug>.md",
+      "A check that was not executed is never `PASS`"
+    ]
+  },
   spec: {
     maxWords: 2000,
     required: [
@@ -118,8 +133,10 @@ const checks = {
       "Do not create `design.md`, `plan.md`, `tasks.md`, `test-plan.md`",
       "Do not invoke subagents",
       "references/ambiguity.md",
-      "executed unattended by `/goal`, never by this skill",
-      "/goal Implement the spec at <spec-path>",
+      "never by this skill",
+      "complete enough that the run never needs to ask",
+      "/just-spec:impl <spec-path>",
+      "set its `status` back to `ready`",
       "Offer it only when `status` is `ready`",
       "A conventional default is never a reason to skip a question",
       "states its observation boundary",
@@ -136,7 +153,7 @@ const checks = {
   }
 };
 
-for (const name of ["spec"]) {
+for (const name of ["impl", "spec"]) {
   const relative = `plugins/just-spec/skills/${name}/SKILL.md`;
   let text = "";
   try {
@@ -245,7 +262,8 @@ for (const relative of completionCarriers) {
     "Expected results come from this spec",
     "do not declare completion",
     "stop instead of retrying indefinitely",
-    "set this spec's `status` to `verified`"
+    "set this spec's `status` to `verified`",
+    "Save the per-AC evidence table to `.just-spec/evidence/<slug>.md`"
   ]) {
     if (!text.includes(phrase)) fail(`${relative}: Completion section missing invariant: ${phrase}`);
   }
@@ -291,7 +309,16 @@ for (const phrase of ["Hold — someone else should decide this", "`👦` decisi
   if (!ambiguityReference.includes(phrase)) fail(`ambiguity.md: missing hold or decider rule: ${phrase}`);
 }
 
+const completionOf = (text) => text.slice(text.indexOf("## Completion"), text.indexOf("## Decisions"));
+const [templateCompletion, exampleCompletion] = await Promise.all(
+  completionCarriers.map(async (relative) => completionOf(await readFile(path.join(root, relative), "utf8")))
+);
+if (templateCompletion !== exampleCompletion) {
+  fail("examples/account-deletion.md: Completion section differs from templates/spec.md");
+}
+
 const activeVerificationFiles = [
+  "plugins/just-spec/skills/impl/SKILL.md",
   "plugins/just-spec/skills/spec/SKILL.md",
   "plugins/just-spec/skills/spec/templates/spec.md",
   "README.md",
@@ -331,7 +358,7 @@ console.log(`- skills: ${skillNames.join(", ")}`);
 console.log("- marketplace and plugin manifests: valid JSON");
 console.log("- dynamic ambiguity interview invariants: present");
 console.log("- contract-derived oracle discipline: present");
-console.log("- fixed Completion section in template and example: present");
+console.log("- fixed Completion section in template and example: present, identical, and saves evidence");
 console.log("- source marks, (S#)/(R#) traceability, and on-hold questions: present");
 console.log("- obsolete numerical interview rules: absent");
 console.log("- persistent plan/design/task/test-plan artifacts: absent");
