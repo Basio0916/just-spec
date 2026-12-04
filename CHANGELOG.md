@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.0 — 2026-12-04
+
+Brought implementation back as a command and made the evidence readable in code review.
+
+- Added `/just-spec:impl <spec-path>`. It implements a `ready` or `partial` spec in the current session and verifies it by following the spec's Completion section; it has no iteration rule, attempt limit, or task breakdown of its own. It refuses a `blocked` spec and a `verified` one, and when it finds a gap in the contract it stops with a question for `/just-spec:spec` instead of guessing.
+- Made `/just-spec:spec` end by offering the `/just-spec:impl` line. A spec is cut to one coherent outcome, so one attended run is the standard path. The `/goal` line, with its 10-turn cap from 0.7.2, stays in the README for long or unattended runs.
+- Persisted the per-AC evidence table to `.just-spec/evidence/<slug>.md`: the spec path, the run date, and for each AC its result, the test that checked it, the command, and what it printed. The rule lives in the fixed Completion section, so a `/goal` run leaves the same file. A re-run overwrites it.
+- Made `/just-spec:spec` set `status` back to `ready` when it updates an existing spec, so a verified spec can be run again after its contract changes.
+- Rewrote the README openings, the flow diagram, and `docs/PHILOSOPHY.md` around the new position: Just Spec writes the spec, implements it, and leaves the evidence. The name still reads as *just the spec*.
+- Updated `scripts/validate.mjs` for the two-skill surface, the impl skill's invariants, the evidence path in the Completion section, and an identical Completion section in the template and the example.
+
+## 0.8.0 — 2026-12-04
+
+Made the spec reviewable by someone who was not in the interview, so a team can review it before anything is implemented.
+
+- Split the origin of every Requirement, Constraint, and Out of Scope item into three kinds: unmarked for what the source request states, `👦` for what a human decided in the interview, and `🤖` for what was inferred. A `👦` item cites its decision as `(D#)`, and the decision records who decided, taken from `git config user.name`.
+- Added traceability in both hops. The spec lists its Sources, unmarked Requirements cite them as `(S#)`, and every AC cites the Requirements it verifies as `(R#)`. The final check now runs both ways and also confirms that every behavioral statement in the sources became a Requirement or an Out of Scope item.
+- Added a hold option to every material question. A held question is written into Open Questions with its options, comparison, and recommendation; the spec becomes `blocked`, dependent items stay undecided, and no run line is offered. Passing the spec path to `/just-spec:spec` again resumes only the held questions.
+- Made `/just-spec:spec` read `.just-spec/conventions.md` when it exists, so decisions a team has already made are not asked again. The skill never writes to that file.
+- Added `docs/REVIEW.md` and a team section in both READMEs: review the spec in its own pull request before implementation, read for what is missing, and fix the spec first when review finds a mismatch.
+- Rewrote the "decision maker, not document reviewer" position for two readers: the person who answers, and the reviewer who looks for omissions.
+- Raised the size budgets to 2000 words for `SKILL.md` and 1200 for `references/ambiguity.md`, and added validation for the legend, the citations, and the on-hold format.
+
 ## 0.7.2 — 2026-08-12
 
 Added the one element the offered `/goal` condition was missing: a turn cap, so a run that fails to converge on a defective spec burns a bounded number of turns instead of looping forever.

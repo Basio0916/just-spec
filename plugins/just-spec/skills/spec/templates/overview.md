@@ -9,6 +9,10 @@ updated: <YYYY-MM-DD>
 
 <The shared outcome across the small set of specs.>
 
+## Sources
+
+- **S1:** <Where the request came from, shared by the specs below. Each spec cites these as `(S#)`.>
+
 ## Shared Decisions
 
 - **D1:** <Decision applied to more than one spec> — <rationale>.

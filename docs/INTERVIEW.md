@@ -40,7 +40,7 @@ So the existence of a conventional default is judged separately from whether the
 
 This widens what gets asked in one direction only. A question that focused inspection or the requirements already answer is still not asked — the change forbids skipping on the grounds that a default exists, nothing more.
 
-The reason it matters more than it used to: the run is unattended. An inferred default used to have a human sitting next to it who might notice. It no longer does.
+The reason it matters: the run does not ask. Under `/goal` nobody is there, and under `/just-spec:impl` a default the run inferred never reaches the reviewer who approved the spec.
 
 ## Highest-leverage questions
 
@@ -65,9 +65,19 @@ This is not a design phase returning under another name. In practice the part of
 
 Simple confirmations and factual checks skip the comparison and offer the options alone. Turning every question into a comparison would spend the attention the format is meant to save.
 
+## Putting a question on hold
+
+Every material question carries a hold option, placed last. It exists for the decision the person answering cannot or should not make alone: a policy that belongs to another team, a choice that needs a product owner.
+
+Holding does not end the interview. The remaining questions that do not depend on the held one are still asked. The held question is written into the spec's Open Questions with its options, each option's upside and downside, the recommendation, the contract impact, and the requirements and acceptance criteria it affects, so someone who was not present can answer from that entry alone. Naming who should answer is optional.
+
+Items that depend on a held question are not filled with the recommended option. A provisional line looks the same as a decided one, and a reviewer would approve something nobody chose. They stay as undecided items pointing at the question, and the spec's `status` is `blocked`.
+
+Running `/just-spec:spec` again with the spec path resumes the interview with the held questions only. Once none remain, the spec becomes `ready`.
+
 ## Recording the outcome
 
-The chosen option, the main rejected option, and the rationale go into Material Decisions. The rationale is the one the model already presented, and it is marked as model-authored, because the human selected an option rather than writing a justification.
+A choice the human made is recorded as a `👦` decision, together with who decided, taken from `git config user.name` and never asked for. The chosen option, the main rejected option, and the rationale go into Material Decisions. The rationale is the one the model already presented, and it is marked as model-authored, because the human selected an option rather than writing a justification.
 
 The model never asks why a choice was made. The single exception is a choice that goes against the recommendation: that signals the human knows something the comparison did not contain, so an optional one-line note is offered. Skipping it is a valid answer and the entry still stands.
 
@@ -95,4 +105,4 @@ The interview ends when the contract is behaviorally ready: its goal, observable
 
 Readiness also means executable without anyone present. If an AC about screen behavior needs an observation boundary the repository has no test basis for, that is settled during the interview — as a question, or as an explicit Constraint recording how it will be verified. Deferring it leaves the decision to a session that cannot ask.
 
-The interview's last act is the `/goal` line that runs the spec. It is offered only once the contract is ready; an unfinished contract is not handed to an unattended session.
+The interview's last act is the `/just-spec:impl` line that runs the spec. It is offered only once the contract is ready; an unfinished contract is not handed to a run, and a blocked spec gets the list of its held questions instead.

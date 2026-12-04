@@ -100,13 +100,28 @@ try {
   fail(`cannot read skill directory: ${error.message}`);
 }
 
-if (JSON.stringify(skillNames) !== JSON.stringify(["spec"])) {
-  fail(`prototype must expose exactly the spec skill; found: ${skillNames.join(", ")}`);
+if (JSON.stringify(skillNames) !== JSON.stringify(["impl", "spec"])) {
+  fail(`prototype must expose exactly the impl and spec skills; found: ${skillNames.join(", ")}`);
 }
 
 const checks = {
+  impl: {
+    maxWords: 1000,
+    required: [
+      "Follow the spec's Completion section",
+      "There is no iteration rule, attempt limit, or stop condition here",
+      "Do not invoke subagents",
+      "Do not create `design.md`, `plan.md`, `tasks.md`, `test-plan.md`",
+      "`ready` or `partial` — implement it",
+      "`blocked`, or Open Questions is anything other than `None` — do not implement",
+      "`verified` — do not implement",
+      "never fill it with a guess",
+      ".just-spec/evidence/<slug>.md",
+      "A check that was not executed is never `PASS`"
+    ]
+  },
   spec: {
-    maxWords: 1285,
+    maxWords: 2000,
     required: [
       "Acceptance criteria describe observable behavior",
       "There is no fixed question limit",
@@ -118,18 +133,27 @@ const checks = {
       "Do not create `design.md`, `plan.md`, `tasks.md`, `test-plan.md`",
       "Do not invoke subagents",
       "references/ambiguity.md",
-      "executed unattended by `/goal`, never by this skill",
-      "/goal Implement the spec at <spec-path>",
-      "after 10 turns even if not done",
+      "never by this skill",
+      "complete enough that the run never needs to ask",
+      "/just-spec:impl <spec-path>",
+      "set its `status` back to `ready`",
       "Offer it only when `status` is `ready`",
       "A conventional default is never a reason to skip a question",
       "states its observation boundary",
-      "Keep the template's Completion section verbatim"
+      "Keep the template's Completion section verbatim",
+      "carries a hold option",
+      "A spec with any question on hold is not ready",
+      "Never fill an item that depends on a held question",
+      "While `status` is `blocked`, do not offer it",
+      ".just-spec/conventions.md",
+      "every AC cites one or more requirements",
+      "An item whose source you cannot cite is never left unmarked",
+      "git config user.name"
     ]
   }
 };
 
-for (const name of ["spec"]) {
+for (const name of ["impl", "spec"]) {
   const relative = `plugins/just-spec/skills/${name}/SKILL.md`;
   let text = "";
   try {
@@ -166,6 +190,7 @@ const requiredFiles = [
   "docs/PHILOSOPHY.md",
   "docs/INTERVIEW.md",
   "docs/VERIFICATION.md",
+  "docs/REVIEW.md",
   "docs/EXPERIMENT.md",
   "docs/PUBLISH.md",
   "LICENSE",
@@ -214,7 +239,7 @@ for (const phrase of [
 }
 
 for (const [relative, maxWords] of [
-  ["plugins/just-spec/skills/spec/references/ambiguity.md", 900]
+  ["plugins/just-spec/skills/spec/references/ambiguity.md", 1200]
 ]) {
   const text = await readFile(path.join(root, relative), "utf8");
   const count = words(text);
@@ -237,13 +262,63 @@ for (const relative of completionCarriers) {
     "Expected results come from this spec",
     "do not declare completion",
     "stop instead of retrying indefinitely",
-    "set this spec's `status` to `verified`"
+    "set this spec's `status` to `verified`",
+    "Save the per-AC evidence table to `.just-spec/evidence/<slug>.md`"
   ]) {
     if (!text.includes(phrase)) fail(`${relative}: Completion section missing invariant: ${phrase}`);
   }
 }
 
+for (const relative of completionCarriers) {
+  const text = await readFile(path.join(root, relative), "utf8");
+  if (!text.includes("How to read the marks") || !text.includes("`👦`") || !text.includes("`🤖`")) {
+    fail(`${relative}: missing the three-mark legend (unmarked / 👦 / 🤖)`);
+  }
+  if (!/^### Sources$/m.test(text) || !/^- \*\*S1:\*\*/m.test(text)) {
+    fail(`${relative}: missing the Sources list`);
+  }
+  if (!/^- \*\*R\d+:\*\* \(S\d+\)/m.test(text)) {
+    fail(`${relative}: no unmarked Requirement cites its source as (S#)`);
+  }
+  if (!/^- \*\*R\d+:\*\* 👦 \(D\d+\)/m.test(text)) {
+    fail(`${relative}: no 👦 Requirement cites its decision as (D#)`);
+  }
+  if (!/^  - Decided by: /m.test(text)) fail(`${relative}: no decision records who decided`);
+  const acLines = text.split("\n").filter((line) => /^- \*\*AC\d+:\*\*/.test(line));
+  if (!acLines.length) fail(`${relative}: no acceptance criteria found`);
+  for (const line of acLines) {
+    if (!/\(R\d+(?:, R\d+)*\)$/.test(line)) {
+      fail(`${relative}: AC does not cite its Requirements as (R#): ${line.slice(0, 40)}`);
+    }
+  }
+}
+
+const specTemplate = await readFile(
+  path.join(root, "plugins/just-spec/skills/spec/templates/spec.md"),
+  "utf8"
+);
+for (const phrase of ["set `status` to `blocked`", "- **Q1:**", "Affects:", "(Q1) undecided"]) {
+  if (!specTemplate.includes(phrase)) fail(`templates/spec.md: missing on-hold question format: ${phrase}`);
+}
+const overviewTemplate = await readFile(
+  path.join(root, "plugins/just-spec/skills/spec/templates/overview.md"),
+  "utf8"
+);
+if (!/^## Sources$/m.test(overviewTemplate)) fail("templates/overview.md: missing the Sources section");
+for (const phrase of ["Hold — someone else should decide this", "`👦` decision", "Decided by:"]) {
+  if (!ambiguityReference.includes(phrase)) fail(`ambiguity.md: missing hold or decider rule: ${phrase}`);
+}
+
+const completionOf = (text) => text.slice(text.indexOf("## Completion"), text.indexOf("## Decisions"));
+const [templateCompletion, exampleCompletion] = await Promise.all(
+  completionCarriers.map(async (relative) => completionOf(await readFile(path.join(root, relative), "utf8")))
+);
+if (templateCompletion !== exampleCompletion) {
+  fail("examples/account-deletion.md: Completion section differs from templates/spec.md");
+}
+
 const activeVerificationFiles = [
+  "plugins/just-spec/skills/impl/SKILL.md",
   "plugins/just-spec/skills/spec/SKILL.md",
   "plugins/just-spec/skills/spec/templates/spec.md",
   "README.md",
@@ -257,6 +332,13 @@ for (const relative of activeVerificationFiles) {
       !/Contract由来/i.test(text) &&
       !/Contractから/i.test(text)) {
     fail(`${relative}: does not carry the contract-derived verification principle`);
+  }
+}
+
+for (const relative of ["README.md", "README.ja.md"]) {
+  const text = await readFile(path.join(root, relative), "utf8");
+  if (!text.includes("/goal Implement the spec at") || !text.includes("after 10 turns even if not done")) {
+    fail(`${relative}: the /goal line for long runs must keep its 10-turn cap`);
   }
 }
 
@@ -283,6 +365,7 @@ console.log(`- skills: ${skillNames.join(", ")}`);
 console.log("- marketplace and plugin manifests: valid JSON");
 console.log("- dynamic ambiguity interview invariants: present");
 console.log("- contract-derived oracle discipline: present");
-console.log("- fixed Completion section in template and example: present");
+console.log("- fixed Completion section in template and example: present, identical, and saves evidence");
+console.log("- source marks, (S#)/(R#) traceability, and on-hold questions: present");
 console.log("- obsolete numerical interview rules: absent");
 console.log("- persistent plan/design/task/test-plan artifacts: absent");
